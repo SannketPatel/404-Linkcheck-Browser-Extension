@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>404 Link Checker</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      width: 420px;
+      background: #0f1117;
+      color: #e2e8f0;
+      min-height: 200px;
+    }
+
+    .header {
+      background: linear-gradient(135deg, #1e40af 0%, #7c3aed 100%);
+      padding: 16px 20px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .header-icon { font-size: 22px; }
+    .header h1 { font-size: 15px; font-weight: 700; letter-spacing: .3px; }
+    .header p  { font-size: 11px; opacity: .8; margin-top: 1px; }
+
+    .scope-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 12px 16px 0;
+    }
+    .scope-row label { font-size: 12px; color: #94a3b8; white-space: nowrap; }
+    .scope-row input {
+      flex: 1;
+      background: #1e293b;
+      border: 1px solid #334155;
+      color: #e2e8f0;
+      border-radius: 6px;
+      padding: 5px 9px;
+      font-size: 12px;
+      font-family: monospace;
+      outline: none;
+    }
+    .scope-row input:focus { border-color: #6366f1; }
+
+    .btn-wrap { padding: 12px 16px 14px; }
+    #btnScan {
+      width: 100%;
+      padding: 10px;
+      background: linear-gradient(90deg, #4f46e5, #7c3aed);
+      border: none;
+      border-radius: 8px;
+      color: #fff;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity .2s, transform .1s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+    #btnScan:hover:not(:disabled) { opacity: .9; transform: translateY(-1px); }
+    #btnScan:disabled { opacity: .5; cursor: not-allowed; transform: none; }
+
+    #progressWrap { padding: 0 16px 10px; display: none; }
+    .progress-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      color: #64748b;
+      margin-bottom: 5px;
+    }
+    .progress-track {
+      height: 5px;
+      background: #1e293b;
+      border-radius: 99px;
+      overflow: hidden;
+    }
+    #progressBar {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #4f46e5, #7c3aed);
+      border-radius: 99px;
+      transition: width .15s;
+    }
+
+    #statsRow {
+      display: none;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      padding: 0 16px 12px;
+    }
+    .stat-card {
+      background: #1e293b;
+      border-radius: 8px;
+      padding: 10px 8px;
+      text-align: center;
+      border: 1px solid #334155;
+    }
+    .stat-num { font-size: 22px; font-weight: 700; line-height: 1; }
+    .stat-lbl { font-size: 10px; color: #64748b; margin-top: 3px; text-transform: uppercase; letter-spacing: .5px; }
+    .stat-total  .stat-num { color: #e2e8f0; }
+    .stat-ok     .stat-num { color: #22c55e; }
+    .stat-broken .stat-num { color: #ef4444; }
+
+    #resultWrap { display: none; padding: 0 16px 14px; }
+    .result-header {
+      font-size: 11px;
+      font-weight: 600;
+      color: #94a3b8;
+      text-transform: uppercase;
+      letter-spacing: .6px;
+      margin-bottom: 6px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    #btnCopy {
+      background: #1e293b;
+      border: 1px solid #334155;
+      color: #94a3b8;
+      border-radius: 5px;
+      padding: 3px 8px;
+      font-size: 10px;
+      cursor: pointer;
+      transition: color .15s, border-color .15s;
+    }
+    #btnCopy:hover { color: #e2e8f0; border-color: #64748b; }
+
+    #resultList {
+      max-height: 260px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    #resultList::-webkit-scrollbar { width: 4px; }
+    #resultList::-webkit-scrollbar-track { background: transparent; }
+    #resultList::-webkit-scrollbar-thumb { background: #334155; border-radius: 4px; }
+
+    .result-item {
+      background: #1e293b;
+      border: 1px solid #3f1d1d;
+      border-left: 3px solid #ef4444;
+      border-radius: 6px;
+      padding: 7px 10px;
+    }
+    .result-badge {
+      display: inline-block;
+      background: #7f1d1d;
+      color: #fca5a5;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 1px 6px;
+      border-radius: 4px;
+      margin-bottom: 3px;
+    }
+    .result-url {
+      font-size: 11px;
+      color: #94a3b8;
+      word-break: break-all;
+      font-family: monospace;
+      line-height: 1.4;
+    }
+    .result-url a {
+      color: #818cf8;
+      text-decoration: none;
+    }
+    .result-url a:hover { text-decoration: underline; }
+
+    .empty-state {
+      text-align: center;
+      padding: 22px 0;
+      color: #22c55e;
+    }
+    .empty-state .icon { font-size: 30px; margin-bottom: 6px; }
+    .empty-state p { font-size: 13px; font-weight: 600; }
+    .empty-state small { font-size: 11px; color: #64748b; }
+
+    #banner {
+      display: none;
+      margin: 0 16px 12px;
+      background: #1e293b;
+      border: 1px solid #d97706;
+      border-left: 3px solid #d97706;
+      border-radius: 6px;
+      padding: 8px 10px;
+      font-size: 11px;
+      color: #fcd34d;
+      line-height: 1.5;
+    }
+
+    .divider {
+      height: 1px;
+      background: #1e293b;
+      margin: 0 16px 12px;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="header">
+    <div class="header-icon">🔍</div>
+    <div>
+      <h1>404 Link Checker</h1>
+      <p>Scan all links on this page for broken URLs</p>
+    </div>
+  </div>
+
+  <div class="scope-row">
+    <label for="selectorInput">Scope</label>
+    <input id="selectorInput" type="text" placeholder="CSS selector (blank = all links on page)" value="" />
+  </div>
+
+  <div class="btn-wrap">
+    <button id="btnScan">
+      <span id="btnIcon">⚡</span>
+      <span id="btnLabel">Start Scan</span>
+    </button>
+  </div>
+
+  <div id="progressWrap">
+    <div class="progress-label">
+      <span id="progressText">Preparing…</span>
+      <span id="progressPct">0%</span>
+    </div>
+    <div class="progress-track">
+      <div id="progressBar"></div>
+    </div>
+  </div>
+
+  <div id="statsRow">
+    <div class="stat-card stat-total">
+      <div class="stat-num" id="statTotal">0</div>
+      <div class="stat-lbl">Total</div>
+    </div>
+    <div class="stat-card stat-ok">
+      <div class="stat-num" id="statOk">0</div>
+      <div class="stat-lbl">OK</div>
+    </div>
+    <div class="stat-card stat-broken">
+      <div class="stat-num" id="statBroken">0</div>
+      <div class="stat-lbl">404 / Error</div>
+    </div>
+  </div>
+
+  <div id="banner"></div>
+
+  <div id="resultWrap">
+    <div class="result-header">
+      <span id="resultTitle">Broken Links</span>
+      <button id="btnCopy">📋 Copy All</button>
+    </div>
+    <div id="resultList"></div>
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>

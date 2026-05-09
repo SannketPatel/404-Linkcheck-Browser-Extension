@@ -1,0 +1,26 @@
+{
+  "manifest_version": 3,
+  "name": "404 Link Checker",
+  "version": "1.0.0",
+  "description": "Scans all links on the current page and reports 404 broken links with stats.",
+  "permissions": [
+    "activeTab",
+    "scripting"
+  ],
+  "host_permissions": [
+    "<all_urls>"
+  ],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "404 Link Checker"
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "js": ["content.js"]
+    }
+  ]
+}
